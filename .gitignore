@@ -1,0 +1,33 @@
+# Büyük veri dosyaları (Parquet, NetCDF, GRIB)
+data/
+*.parquet
+*.nc
+*.grib
+*.grib2
+
+# Eğitilmiş model çıktıları
+models/
+*.joblib
+*.pkl
+
+# Ham uçak veritabanı veya geçici CSV/log dosyaları (results/ hariç)
+*.log
+_temp_*/
+aircraftDatabase.csv
+!results/*.csv
+
+# Python önbellek ve sanal ortamları
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

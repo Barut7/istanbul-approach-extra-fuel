@@ -1,0 +1,5 @@
+feature_set,num_input_cols,cv_MAE_kg,test_MAE_kg,test_RMSE_kg,test_R2,improvement_vs_mean_pct
+a,4,118.49,105.944,144.366,0.1578,9.69
+a+b,7,121.724,109.855,148.462,0.1093,6.36
+a+b+c,8,118.909,107.949,147.288,0.1234,7.98
+a+b+c+d,13,111.172,106.39,142.02,0.185,9.31
