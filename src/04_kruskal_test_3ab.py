@@ -3,8 +3,8 @@
 Aşama 3A & 3B Ortak Doğrulama — Küme Yakıt Profilleri ve Kruskal-Wallis Testi:
 - Sızıntısız geometrik K-Means kümeleri (clusters.parquet) ile OpenAP fiziksel yakıt
   çıktısını (fuel.parquet, 0.8 MTOW ana senaryosu) flight_id üzerinden birleştirir.
-- Her havalimanı (LTFM ve LTFJ) için küme bazında yakıt, ekstra yakıt, CO2, uzama oranı
-  ve uzatılmış yaklaşma (is_holding) istatistiklerini hesaplar.
+- Her havalimanı (LTFM ve LTFJ) için küme bazında yakıt, ekstra yakıt (min, bıyık uçları,
+  Q1, medyan, Q3, max, IQR, ortalama), CO2 ve uzatılmış yaklaşma (is_holding) özetini üretir.
 - Kümeler arası extra_fuel_kg farkını Kruskal-Wallis H testi ve epsilon-kare (ε²) etki
   büyüklüğü ile ölçer ve özet tabloyu results/cluster_fuel_stats.csv dosyasına yazar.
 """
@@ -29,6 +29,22 @@ def epsilon_squared_kw(h_stat: float, n_total: int, n_groups: int) -> float:
       if n_total > n_groups
       else np.nan
   )
+
+
+def tukey_whislo(s: pd.Series) -> float:
+  """Standart Box Plot alt bıyık sınırı: Q1 - 1.5*IQR içindeki en küçük gerçek değer."""
+  q1, q3 = np.percentile(s, [25, 75])
+  fence = q1 - 1.5 * (q3 - q1)
+  inside = s[s >= fence]
+  return float(inside.min()) if len(inside) > 0 else float(q1)
+
+
+def tukey_whishi(s: pd.Series) -> float:
+  """Standart Box Plot üst bıyık sınırı: Q3 + 1.5*IQR içindeki en büyük gerçek değer."""
+  q1, q3 = np.percentile(s, [25, 75])
+  fence = q3 + 1.5 * (q3 - q1)
+  inside = s[s <= fence]
+  return float(inside.max()) if len(inside) > 0 else float(q3)
 
 
 def main() -> None:
@@ -109,7 +125,19 @@ def main() -> None:
             med_direct_dist_km=("direct_dist_km", "median"),
             med_fuel_kg=("fuel_kg", "median"),
             med_ref_fuel_kg=("ref_fuel_kg", "median"),
+            min_extra_fuel_kg=("extra_fuel_kg", "min"),
+            whislo_extra_fuel_kg=("extra_fuel_kg", tukey_whislo),
+            q1_extra_fuel_kg=(
+                "extra_fuel_kg",
+                lambda s: float(np.percentile(s, 25)),
+            ),
             med_extra_fuel_kg=("extra_fuel_kg", "median"),
+            q3_extra_fuel_kg=(
+                "extra_fuel_kg",
+                lambda s: float(np.percentile(s, 75)),
+            ),
+            whishi_extra_fuel_kg=("extra_fuel_kg", tukey_whishi),
+            max_extra_fuel_kg=("extra_fuel_kg", "max"),
             iqr_extra_fuel_kg=(
                 "extra_fuel_kg",
                 lambda s: np.percentile(s, 75) - np.percentile(s, 25),
@@ -133,7 +161,13 @@ def main() -> None:
         "med_direct_dist_km",
         "med_fuel_kg",
         "med_ref_fuel_kg",
+        "min_extra_fuel_kg",
+        "whislo_extra_fuel_kg",
+        "q1_extra_fuel_kg",
         "med_extra_fuel_kg",
+        "q3_extra_fuel_kg",
+        "whishi_extra_fuel_kg",
+        "max_extra_fuel_kg",
         "iqr_extra_fuel_kg",
         "mean_extra_fuel_kg",
         "med_co2_kg",
@@ -150,7 +184,13 @@ def main() -> None:
         "med_direct_dist_km",
         "med_fuel_kg",
         "med_ref_fuel_kg",
+        "min_extra_fuel_kg",
+        "whislo_extra_fuel_kg",
+        "q1_extra_fuel_kg",
         "med_extra_fuel_kg",
+        "q3_extra_fuel_kg",
+        "whishi_extra_fuel_kg",
+        "max_extra_fuel_kg",
         "iqr_extra_fuel_kg",
         "mean_extra_fuel_kg",
         "med_co2_kg",
@@ -168,12 +208,12 @@ def main() -> None:
             [
                 "cluster_kmeans",
                 "n_flights",
-                "share_pct",
-                "med_fuel_kg",
+                "min_extra_fuel_kg",
+                "q1_extra_fuel_kg",
                 "med_extra_fuel_kg",
+                "q3_extra_fuel_kg",
+                "max_extra_fuel_kg",
                 "iqr_extra_fuel_kg",
-                "mean_extra_fuel_kg",
-                "holding_pct",
             ]
         ].to_string(index=False)
     )
