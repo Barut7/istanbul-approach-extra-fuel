@@ -15,13 +15,14 @@ import viz_lib as V
 from viz_lib import AP_LABEL, AP_NAME, AIRPORTS, NeedData, fmt
 
 HERE = Path(__file__).resolve().parent
+# results/ ya app.py ile aynı klasörde ya da bir üst klasörde (streamlit/ alt klasörü düzeni)
+DEFAULT_RESULTS = HERE / "results" if (HERE / "results").is_dir() else HERE.parent / "results"
 
 st.set_page_config(page_title="İstanbul Yaklaşma Verimsizliği", page_icon="✈", layout="wide")
 st.markdown(
     """
     <style>
     .block-container {max-width: 1150px; padding-top: 2rem;}
-    .okuma {background:#f4f6fa; border-left:4px solid #257de0; padding:0.7rem 1rem; border-radius:4px; font-size:0.95rem; margin:0.4rem 0 1rem 0;}
     .uyari {background:#fff6e5; border-left:4px solid #f2a600; padding:0.7rem 1rem; border-radius:4px; font-size:0.95rem; margin:0.4rem 0 1rem 0;}
     </style>
     """,
@@ -34,8 +35,6 @@ def get_res(results_dir: str) -> V.Results:
     return V.Results(results_dir)
 
 
-def okuma(text: str) -> None:
-    st.markdown(f'<div class="okuma"><b>Nasıl okunur?</b> {text}</div>', unsafe_allow_html=True)
 
 
 def uyari(text: str) -> None:
@@ -59,7 +58,7 @@ PAGES = ["Özet", "Kümeler", "Yakıt ve CO₂", "Tahmin modeli", "Sınırlılı
 page = st.sidebar.radio("Sayfa", PAGES)
 
 with st.sidebar.expander("Sonuç klasörü"):
-    results_dir = st.text_input("results klasörü", str(HERE / "results"))
+    results_dir = st.text_input("results klasörü", str(DEFAULT_RESULTS))
     if st.button("Dosyaları yeniden oku"):
         st.cache_resource.clear()
         st.rerun()
@@ -88,8 +87,6 @@ if page == "Özet":
     else:
         st.error("results klasöründe CSV dosyası bulunamadı. Soldaki “Sonuç klasörü” yolunu kontrol edin.")
     show("cl_share")
-    okuma("Genişlik kümedeki uçuşların payı, yükseklik uçuş başına fazladan yakıttır; dikdörtgenin alanı kümenin toplam fazladan "
-          "yakıtıdır. Dar ama yüksek bir dikdörtgen, az sayıda uçuşun pahalı olduğunu gösterir. En büyük alan en büyük kaybı üretir.")
 
 elif page == "Kümeler":
     st.title("Yaklaşma kümeleri")
@@ -101,12 +98,7 @@ elif page == "Kümeler":
         "farklı rotalara denk geldiği için numara yerine bu adlar kullanılır."
     )
     show("cl_sizes")
-    okuma("Halkanın her dilimi bir kümedir; dilim büyüklüğü o kümedeki uçuş sayısıdır. Ortadaki sayı havalimanının toplam uçuşudur.")
     show("cl_traits")
-    okuma("Her sütun bir rota özelliğidir; renkler kümelerdir. Kümeler yalnızca rota şekline (yol oranı, dönüş miktarı, giriş mesafesi) "
-          "göre oluşturuldu. “Uzatılmış yaklaşma” işareti kümelemeye girmedi; kümeler oluştuktan sonra, o kümedeki uçuşların ne kadarının "
-          "yol oranı 1,45'i ya da toplam dönüşü 540°'yi aştığını göstermek için hesaplandı. Yüksek kayıplı kümelerde bu pay yüksektir "
-          "(IST %84, SAW %99), ama IST'deki Orta kayıp kümesinde de %82'dir: işaret rota şeklini ölçer, yakıtı değil.")
     show("cl_bubble")
     uyari("Rota uzaması ile yakıt maliyeti aynı sırada değil. IST'de giriş mesafesi kısa olan kümenin oranı en yüksek ama maliyeti orta; "
           "mesafe kısa olduğu için aynı oran küçük bir ek yola karşılık gelir. “Uzatılmış yaklaşma” işareti gerçek bekleme (holding) "
@@ -138,22 +130,14 @@ elif page == "Yakıt ve CO₂":
             uyari("Kutular yaklaşık çizildi. CSV'de çeyrekler (Q1, Q3) olmadığı için kutunun yüksekliği gerçek IQR'a eşit, ama kutu medyan "
                   "etrafında ortalanmış. Dağılım sağa çarpık olduğu için gerçek kutu daha aşağıdan başlar. "
                   "Kesin kutu için results klasörüne Q1/Q3 sütunlu güncel cluster_fuel_stats.csv dosyasını koyun (README'ye bakın).")
-        okuma("Kutu, uçuşların ortadaki yarısını gösterir (Q1–Q3). Siyah çizgi medyan, elmas ortalamadır. Elmas çizginin üstündeyse "
-              "az sayıda çok pahalı uçuş ortalamayı yukarı çekiyordur. ε² (Kruskal–Wallis etki büyüklüğü) kümeler arası farkın pratik "
-              "büyüklüğüdür: 0,01 küçük, 0,06 orta, 0,14 üzeri büyük sayılır; burada her iki havalimanında da büyüktür.")
         show("cl_fuel")
-        okuma("Beyaz nokta referans yakıt, renkli nokta gerçekleşen yakıttır; aradaki çizgi fazladan yakıtın kaynağıdır. "
-              "Sağdaki sayı iki medyanın farkıdır.")
     with t2:
         show("cl_share")
-        okuma("Genişlik uçuş payı, yükseklik uçuş başına ortalama fazladan yakıttır; alan toplam fazladan yakıtı verir. Yüksek kayıplı "
-              "kümeyi hedefleyen bir iyileştirme, uçuş sayısına oranla daha büyük kazanç sağlar.")
     with t3:
         show("cl_co2")
         uyari("Bu değerler ölçüm değil model tahminidir. Kütle varsayımı (%80 MTOW) en büyük belirsizlik kaynağıdır; "
               "CSV'de tek kütle senaryosu olduğu için aralık gösterilemiyor.")
         show("cl_per_flight")
-        okuma("Her kümede mavi çubuk IST, turuncu çubuk SAW'dır. Aynı adı taşıyan kümeler iki havalimanında birebir aynı rota tipi değildir.")
 
 elif page == "Tahmin modeli":
     st.title("Tahmin modeli")
@@ -178,9 +162,6 @@ elif page == "Tahmin modeli":
     with t2:
         show("ablation")
         show("ablation_delta")
-        okuma("Çizgiler aşağı iniyorsa eklenen grup tahmini iyileştirmiş demektir. Saat ve gün grubu hem testte hem çapraz doğrulamada "
-              "hatayı artırır; trafik ve hava grupları ikisinde de hatayı azaltır, ama testteki iyileşme küçüktür (yaklaşık 1,5–2 kg) ve "
-              "yalnızca uçak ve giriş mesafesinden oluşan temel küme test hatasında hâlâ en düşük değere sahiptir.")
     with t3:
         show("importance")
         show("importance_group")

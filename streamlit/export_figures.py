@@ -20,7 +20,7 @@ NAMES = {
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--results-dir", default="results")
+    ap.add_argument("--results-dir", default=str(next((c for c in (Path(__file__).resolve().parent / "results", Path(__file__).resolve().parent.parent / "results") if c.is_dir()), "results")))
     ap.add_argument("--out", default="figures")
     ap.add_argument("--dpi", type=int, default=200)
     a = ap.parse_args()
