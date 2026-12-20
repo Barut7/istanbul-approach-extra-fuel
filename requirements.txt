@@ -11,3 +11,5 @@ openap>=1.5.0
 # Opsiyonel: Ham veri indirme (OpenSky Trino & Copernicus CDS) adımları için
 # trino>=0.328.0
 # cdsapi>=0.7.0
+streamlit>=1.30
+matplotlib>=3.7
